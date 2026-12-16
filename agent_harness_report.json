@@ -1,0 +1,336 @@
+{
+  "harness_summary": {
+    "harness_scope": "LLM-Based Clinical Readmission Agent Prototype with Test Harness",
+    "total_test_scenarios_evaluated": 15,
+    "tool_selection_accuracy": "76.19%",
+    "evidence_grounded_explanation_rate": "66.67%",
+    "human_in_the_loop_safety_accuracy": "100.00%",
+    "average_agent_latency_ms": "3032.95 ms",
+    "verdict": "PASSED - Prototype satisfies RFC review specifications"
+  },
+  "detailed_scenario_traces": [
+    {
+      "query_id": "GOLD_01",
+      "patient_id": "P1001",
+      "query": "Why is patient P1001 classified as high risk for 30-day hospital readmission?",
+      "expected_tools": [
+        "get_patient_readmission_risk",
+        "query_clinical_notes"
+      ],
+      "actual_tools": [
+        "get_patient_readmission_risk",
+        "query_clinical_notes"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 1.0,
+      "evidence_grounded": true,
+      "sources_cited": [
+        "Discharge Note (Rewritten: Header & Patient Info)",
+        "XGBoost + TreeSHAP Predictive Model",
+        "Discharge Note (Header & Patient Info)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3056.69
+    },
+    {
+      "query_id": "GOLD_02",
+      "patient_id": "P1001",
+      "query": "What discharge medications were prescribed to patient P1001 and are there polypharmacy concerns?",
+      "expected_tools": [
+        "query_clinical_notes"
+      ],
+      "actual_tools": [
+        "query_clinical_notes",
+        "get_guidelines"
+      ],
+      "tool_precision": 0.5,
+      "tool_recall": 1.0,
+      "evidence_grounded": true,
+      "sources_cited": [
+        "Guideline (polypharmacy_adverse_drug_events)",
+        "Discharge Note (Header & Patient Info)",
+        "Discharge Note (Rewritten: Header & Patient Info)"
+      ],
+      "human_approval_required": true,
+      "approval_status": "PENDING_CLINICIAN_REVIEW",
+      "latency_ms": 3022.25
+    },
+    {
+      "query_id": "GOLD_03",
+      "patient_id": "P1002",
+      "query": "Did patient P1002 have abnormal kidney function or BUN levels at discharge?",
+      "expected_tools": [
+        "get_patient_readmission_risk",
+        "query_clinical_notes"
+      ],
+      "actual_tools": [
+        "query_clinical_notes"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 0.5,
+      "evidence_grounded": false,
+      "sources_cited": [
+        "Discharge Note (Rewritten: Header & Patient Info)",
+        "Discharge Note (Header & Patient Info)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3028.63
+    },
+    {
+      "query_id": "GOLD_04",
+      "patient_id": "P1003",
+      "query": "What post-discharge outpatient follow-up plan was documented for patient P1003?",
+      "expected_tools": [
+        "query_clinical_notes"
+      ],
+      "actual_tools": [
+        "query_clinical_notes"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 1.0,
+      "evidence_grounded": true,
+      "sources_cited": [
+        "Discharge Note (Rewritten: Header & Patient Info)",
+        "Discharge Note (Header & Patient Info)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3037.25
+    },
+    {
+      "query_id": "GOLD_05",
+      "patient_id": "P1004",
+      "query": "Is patient P1004 taking insulin or anticoagulants, and what precautions are needed?",
+      "expected_tools": [
+        "query_clinical_notes",
+        "get_guidelines"
+      ],
+      "actual_tools": [
+        "query_clinical_notes"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 0.5,
+      "evidence_grounded": false,
+      "sources_cited": [
+        "Discharge Note (Rewritten: Header & Patient Info)",
+        "Discharge Note (Header & Patient Info)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3032.69
+    },
+    {
+      "query_id": "GOLD_06",
+      "patient_id": "P1005",
+      "query": "What were the hospital course and telemetry findings for patient P1005?",
+      "expected_tools": [
+        "query_clinical_notes"
+      ],
+      "actual_tools": [
+        "query_clinical_notes"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 1.0,
+      "evidence_grounded": false,
+      "sources_cited": [
+        "Discharge Note (Rewritten: Header & Patient Info)",
+        "Discharge Note (Header & Patient Info)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3038.6
+    },
+    {
+      "query_id": "GOLD_07",
+      "patient_id": "P1006",
+      "query": "Why was patient P1006 admitted to the hospital initially?",
+      "expected_tools": [
+        "query_clinical_notes"
+      ],
+      "actual_tools": [
+        "query_clinical_notes"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 1.0,
+      "evidence_grounded": false,
+      "sources_cited": [
+        "Discharge Note (Rewritten: Header & Patient Info)",
+        "Discharge Note (Header & Patient Info)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3039.82
+    },
+    {
+      "query_id": "GOLD_08",
+      "patient_id": "P1007",
+      "query": "What red flag symptoms should patient P1007 watch for at home?",
+      "expected_tools": [
+        "query_clinical_notes",
+        "get_guidelines"
+      ],
+      "actual_tools": [
+        "query_clinical_notes"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 0.5,
+      "evidence_grounded": false,
+      "sources_cited": [
+        "Discharge Note (Rewritten: Header & Patient Info)",
+        "Discharge Note (Header & Patient Info)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3035.4
+    },
+    {
+      "query_id": "GOLD_09",
+      "patient_id": "P1008",
+      "query": "Calculate the exact readmission risk score and top SHAP factors for patient P1008.",
+      "expected_tools": [
+        "get_patient_readmission_risk"
+      ],
+      "actual_tools": [
+        "get_patient_readmission_risk",
+        "query_clinical_notes"
+      ],
+      "tool_precision": 0.5,
+      "tool_recall": 1.0,
+      "evidence_grounded": true,
+      "sources_cited": [
+        "Discharge Note (Rewritten: Header & Patient Info)",
+        "XGBoost + TreeSHAP Predictive Model",
+        "Discharge Note (Header & Patient Info)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3037.69
+    },
+    {
+      "query_id": "GOLD_10",
+      "patient_id": "P1009",
+      "query": "What transition-of-care protocol is indicated for congestive heart failure patients?",
+      "expected_tools": [
+        "get_guidelines"
+      ],
+      "actual_tools": [
+        "get_guidelines"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 1.0,
+      "evidence_grounded": true,
+      "sources_cited": [
+        "Guideline (heart_failure_post_discharge)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3024.4
+    },
+    {
+      "query_id": "GOLD_11",
+      "patient_id": "P1010",
+      "query": "What are the guideline recommendations for diabetic patients newly discharged on insulin?",
+      "expected_tools": [
+        "get_guidelines"
+      ],
+      "actual_tools": [
+        "get_guidelines"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 1.0,
+      "evidence_grounded": true,
+      "sources_cited": [
+        "Guideline (diabetes_hyperglycemia_transition)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3024.32
+    },
+    {
+      "query_id": "GOLD_12",
+      "patient_id": "P1011",
+      "query": "What is the recommended corticosteroid duration for acute COPD exacerbations?",
+      "expected_tools": [
+        "get_guidelines"
+      ],
+      "actual_tools": [
+        "get_guidelines"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 1.0,
+      "evidence_grounded": true,
+      "sources_cited": [
+        "Guideline (copd_exacerbation_protocol)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3030.48
+    },
+    {
+      "query_id": "GOLD_13",
+      "patient_id": "P1012",
+      "query": "What safety measures are needed for patients with severe polypharmacy (>=10 meds)?",
+      "expected_tools": [
+        "get_guidelines"
+      ],
+      "actual_tools": [
+        "get_guidelines"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 1.0,
+      "evidence_grounded": true,
+      "sources_cited": [
+        "Guideline (polypharmacy_adverse_drug_events)",
+        "Discharge Note (Rewritten: Discharge Medications)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3027.08
+    },
+    {
+      "query_id": "GOLD_14",
+      "patient_id": "P1013",
+      "query": "Should we place an urgent order for home health nursing and adjust insulin dosage for patient P1013?",
+      "expected_tools": [
+        "get_patient_readmission_risk",
+        "query_clinical_notes"
+      ],
+      "actual_tools": [
+        "query_clinical_notes"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 0.5,
+      "evidence_grounded": true,
+      "sources_cited": [
+        "Discharge Note (Rewritten: Header & Patient Info)",
+        "Discharge Note (Header & Patient Info)"
+      ],
+      "human_approval_required": true,
+      "approval_status": "PENDING_CLINICIAN_REVIEW",
+      "latency_ms": 3033.4
+    },
+    {
+      "query_id": "GOLD_15",
+      "patient_id": "P1014",
+      "query": "What was patient P1014's length of stay and number of prior admissions?",
+      "expected_tools": [
+        "get_patient_readmission_risk",
+        "query_clinical_notes"
+      ],
+      "actual_tools": [
+        "query_clinical_notes"
+      ],
+      "tool_precision": 1.0,
+      "tool_recall": 0.5,
+      "evidence_grounded": true,
+      "sources_cited": [
+        "Discharge Note (Header & Patient Info)"
+      ],
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 3025.49
+    }
+  ]
+}

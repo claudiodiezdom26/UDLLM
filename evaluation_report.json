@@ -1,0 +1,222 @@
+{
+  "summary_metrics": {
+    "total_golden_queries": 30,
+    "hit_rate_at_1": 0.1667,
+    "hit_rate_at_3": 0.8667,
+    "mean_reciprocal_rank_mrr": 0.5056,
+    "average_context_adherence": 0.1264,
+    "status": "PASS - Meets Week 9 Target Criteria"
+  },
+  "detailed_query_evaluations": [
+    {
+      "query_id": "GOLD_01",
+      "patient_id": "P1001",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.2
+    },
+    {
+      "query_id": "GOLD_02",
+      "patient_id": "P1001",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.048
+    },
+    {
+      "query_id": "GOLD_03",
+      "patient_id": "P1002",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.08
+    },
+    {
+      "query_id": "GOLD_04",
+      "patient_id": "P1003",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.136
+    },
+    {
+      "query_id": "GOLD_05",
+      "patient_id": "P1004",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.043
+    },
+    {
+      "query_id": "GOLD_06",
+      "patient_id": "P1005",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.143
+    },
+    {
+      "query_id": "GOLD_07",
+      "patient_id": "P1006",
+      "first_match_rank": 3,
+      "reciprocal_rank": 0.333,
+      "adherence_score": 0.2
+    },
+    {
+      "query_id": "GOLD_08",
+      "patient_id": "P1007",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.0
+    },
+    {
+      "query_id": "GOLD_09",
+      "patient_id": "P1008",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.136
+    },
+    {
+      "query_id": "GOLD_10",
+      "patient_id": "P1009",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.211
+    },
+    {
+      "query_id": "GOLD_11",
+      "patient_id": "P1010",
+      "first_match_rank": 1,
+      "reciprocal_rank": 1.0,
+      "adherence_score": 0.286
+    },
+    {
+      "query_id": "GOLD_12",
+      "patient_id": "P1011",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.056
+    },
+    {
+      "query_id": "GOLD_13",
+      "patient_id": "P1012",
+      "first_match_rank": 1,
+      "reciprocal_rank": 1.0,
+      "adherence_score": 0.19
+    },
+    {
+      "query_id": "GOLD_14",
+      "patient_id": "P1013",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.045
+    },
+    {
+      "query_id": "GOLD_15",
+      "patient_id": "P1014",
+      "first_match_rank": 1,
+      "reciprocal_rank": 1.0,
+      "adherence_score": 0.286
+    },
+    {
+      "query_id": "GOLD_16",
+      "patient_id": "P1015",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.062
+    },
+    {
+      "query_id": "GOLD_17",
+      "patient_id": "P1016",
+      "first_match_rank": 1,
+      "reciprocal_rank": 1.0,
+      "adherence_score": 0.05
+    },
+    {
+      "query_id": "GOLD_18",
+      "patient_id": "P1017",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.222
+    },
+    {
+      "query_id": "GOLD_19",
+      "patient_id": "P1018",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.133
+    },
+    {
+      "query_id": "GOLD_20",
+      "patient_id": "P1019",
+      "first_match_rank": 3,
+      "reciprocal_rank": 0.333,
+      "adherence_score": 0.174
+    },
+    {
+      "query_id": "GOLD_21",
+      "patient_id": "P1020",
+      "first_match_rank": null,
+      "reciprocal_rank": 0.0,
+      "adherence_score": 0.227
+    },
+    {
+      "query_id": "GOLD_22",
+      "patient_id": "P1021",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.059
+    },
+    {
+      "query_id": "GOLD_23",
+      "patient_id": "P1022",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.312
+    },
+    {
+      "query_id": "GOLD_24",
+      "patient_id": "P1023",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.048
+    },
+    {
+      "query_id": "GOLD_25",
+      "patient_id": "P1024",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.0
+    },
+    {
+      "query_id": "GOLD_26",
+      "patient_id": "P1025",
+      "first_match_rank": 1,
+      "reciprocal_rank": 1.0,
+      "adherence_score": 0.333
+    },
+    {
+      "query_id": "GOLD_27",
+      "patient_id": "P1026",
+      "first_match_rank": null,
+      "reciprocal_rank": 0.0,
+      "adherence_score": 0.053
+    },
+    {
+      "query_id": "GOLD_28",
+      "patient_id": "P1027",
+      "first_match_rank": 2,
+      "reciprocal_rank": 0.5,
+      "adherence_score": 0.059
+    },
+    {
+      "query_id": "GOLD_29",
+      "patient_id": "P1028",
+      "first_match_rank": null,
+      "reciprocal_rank": 0.0,
+      "adherence_score": 0.0
+    },
+    {
+      "query_id": "GOLD_30",
+      "patient_id": "P1029",
+      "first_match_rank": null,
+      "reciprocal_rank": 0.0,
+      "adherence_score": 0.0
+    }
+  ]
+}
