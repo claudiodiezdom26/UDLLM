@@ -1,0 +1,39 @@
+PATIENT DISCHARGE SUMMARY
+=========================
+Patient ID: P1192
+Patient Name: William Miller
+Age: 53 | Gender: Male
+Primary Diagnosis: Type 2 Diabetes with Hyperglycemia
+Length of Stay: 3 days
+Prior Admissions (Past 12M): 1 | Prior ED Visits: 1
+
+## Reason for Admission
+The patient is a 53-year-old male admitted via the emergency department presenting with acute symptomatic progression of type 2 diabetes with hyperglycemia. Patient reported marked fatigue, dyspnea on exertion, and poor compliance with outpatient treatment due to financial and transportation constraints.
+
+## Hospital Course
+During the 3-day hospitalization, patient was managed on the telemetry service. Intravenous stabilization was initiated promptly. Serial clinical assessments demonstrated gradual hemodynamic stabilization. Medical therapy was intensified with close monitoring of renal parameters and glycemic control. Case management completed a social work assessment evaluating home environment and family support.
+
+## Discharge Labs and Trends
+At discharge, laboratory evaluation demonstrated:
+- Serum Creatinine: 2.53 mg/dL (Baseline normal: 0.7-1.2 mg/dL)
+- Blood Urea Nitrogen (BUN): 46.8 mg/dL (Normal: 7-20 mg/dL)
+- Hemoglobin: 14.7 g/dL (Normal: 12.0-16.0 g/dL)
+- Fasting Blood Glucose: 161.4 mg/dL
+- Serum Sodium: 136.5 mEq/L
+Laboratory trend note: Renal parameters remain mildly elevated above baseline, requiring outpatient re-check within 5 days.
+
+## Discharge Medications
+Total discharge medication count: 5 active prescriptions.
+Prescribed regimen includes:
+- Insulin Glargine 20 units subcutaneous qPM with sliding scale lispro.
+- Aspirin 81mg PO daily.
+- Lisinopril 20mg PO daily for cardioprotection.
+- Atorvastatin 40mg PO qHS.
+- Furosemide 40mg PO daily (monitor daily weights).
+Reconciliation note: Significant polypharmacy risk identified (5 medications). High risk of medication non-adherence and adverse drug events.
+
+## Follow-up Plan and Red Flags
+1. Primary Care Follow-up: Schedule mandatory post-discharge outpatient clinic visit within 7 days.
+2. Laboratory Re-check: Repeat BUN, Creatinine, and electrolytes within 5-7 days.
+3. Patient Education: Educate patient on warning signs including shortness of breath, sudden weight gain (>3 lbs in 24 hours), or severe hypoglycemia.
+4. Social Support: Home health nursing referral recommended for medication reconciliation and blood pressure checks.

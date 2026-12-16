@@ -1,0 +1,39 @@
+PATIENT DISCHARGE SUMMARY
+=========================
+Patient ID: P1096
+Patient Name: Joseph Wilson
+Age: 48 | Gender: Female
+Primary Diagnosis: Atrial Fibrillation with Rapid Ventricular Response
+Length of Stay: 3 days
+Prior Admissions (Past 12M): 0 | Prior ED Visits: 2
+
+## Reason for Admission
+The patient is a 48-year-old female admitted via the emergency department presenting with acute symptomatic progression of atrial fibrillation with rapid ventricular response. Patient reported marked fatigue, dyspnea on exertion, and poor compliance with outpatient treatment due to financial and transportation constraints.
+
+## Hospital Course
+During the 3-day hospitalization, patient was managed on the telemetry service. Intravenous stabilization was initiated promptly. Serial clinical assessments demonstrated gradual hemodynamic stabilization. Medical therapy was intensified with close monitoring of renal parameters and glycemic control. Case management completed a social work assessment evaluating home environment and family support.
+
+## Discharge Labs and Trends
+At discharge, laboratory evaluation demonstrated:
+- Serum Creatinine: 1.79 mg/dL (Baseline normal: 0.7-1.2 mg/dL)
+- Blood Urea Nitrogen (BUN): 34.3 mg/dL (Normal: 7-20 mg/dL)
+- Hemoglobin: 14.0 g/dL (Normal: 12.0-16.0 g/dL)
+- Fasting Blood Glucose: 93.9 mg/dL
+- Serum Sodium: 140.1 mEq/L
+Laboratory trend note: Renal parameters remain mildly elevated above baseline, requiring outpatient re-check within 5 days.
+
+## Discharge Medications
+Total discharge medication count: 15 active prescriptions.
+Prescribed regimen includes:
+- Metformin 850mg PO BID with meals.
+- Aspirin 81mg PO daily.
+- Lisinopril 20mg PO daily for cardioprotection.
+- Atorvastatin 40mg PO qHS.
+- Furosemide 40mg PO daily (monitor daily weights).
+Reconciliation note: Significant polypharmacy risk identified (15 medications). High risk of medication non-adherence and adverse drug events.
+
+## Follow-up Plan and Red Flags
+1. Primary Care Follow-up: Schedule mandatory post-discharge outpatient clinic visit within 7 days.
+2. Laboratory Re-check: Repeat BUN, Creatinine, and electrolytes within 5-7 days.
+3. Patient Education: Educate patient on warning signs including shortness of breath, sudden weight gain (>3 lbs in 24 hours), or severe hypoglycemia.
+4. Social Support: Home health nursing referral recommended for medication reconciliation and blood pressure checks.
