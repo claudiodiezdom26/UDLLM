@@ -1,0 +1,9 @@
+EVIDENCE-BASED GUIDELINE: COPD POST-EXACERBATION CARE BUNDLE (GOLD GUIDELINES)
+Topic: Chronic Obstructive Pulmonary Disease Discharge Strategy
+Target Population: Patients hospitalized for acute exacerbation of COPD.
+
+Key Recommendations:
+1. Inhaler Technique Verification: Direct pharmacist or respiratory therapy teach-back of maintenance inhaler technique prior to discharge.
+2. Systemic Corticosteroid Duration: Limit oral prednisone to 5-7 days (40mg daily) to prevent steroid-induced adverse events and glycemic destabilization.
+3. Early Follow-up: Clinical follow-up within 7 to 14 days post-discharge. Confirm spirometry baseline and oxygen therapy requirements if room air SaO2 < 88%.
+4. Smoking Cessation & Pulmonary Rehab: Referral to outpatient pulmonary rehabilitation reduces 30-day readmission by up to 35%.

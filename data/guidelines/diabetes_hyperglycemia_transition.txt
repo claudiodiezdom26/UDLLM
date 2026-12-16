@@ -1,0 +1,10 @@
+EVIDENCE-BASED GUIDELINE: DIABETES DISCHARGE & RECOVERY PROTOCOL (ADA STANDARDS)
+Topic: Type 2 Diabetes Glycemic Control and Readmission Avoidance
+Target Population: Inpatients with hyperglycemia, diabetes-related admissions, or discharge insulin initiation.
+
+Key Recommendations:
+1. Medication Reconciliation: Discontinue sliding scale insulin monotherapy prior to discharge. Establish a basal-bolus regimen or oral agent combination tailored to discharge HbA1c.
+2. Blood Glucose Monitoring: Patients initiated on insulin require continuous glucose monitoring (CGM) or fingerstick glucometry at least BID (fasting and pre-dinner).
+3. Early Contact: Transition-of-care telephonic follow-up within 72 hours post-discharge to review insulin administration technique and hypoglycemia episodes.
+4. Red Flag Symptoms: Fasting glucose > 250 mg/dL or any episode of symptomatic hypoglycemia (< 70 mg/dL) necessitates urgent clinical adjustment.
+5. High-Risk Risk Drivers: Patients with polypharmacy (>10 medications), age > 65, or chronic kidney disease (eGFR < 45) have 3x higher 30-day readmission rates.

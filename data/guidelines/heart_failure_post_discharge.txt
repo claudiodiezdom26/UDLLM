@@ -1,0 +1,14 @@
+EVIDENCE-BASED GUIDELINE: HEART FAILURE POST-DISCHARGE TRANSITION (AHA/ACC/HFSA)
+Topic: Congestive Heart Failure (CHF) Readmission Prevention
+Target Population: Patients discharged following acute decompensated heart failure hospitalization.
+
+Key Recommendations:
+1. Early Follow-up Timing: An outpatient clinical evaluation must be scheduled within 7 to 10 days of hospital discharge. High-risk patients (elevated BNP, BUN > 30, discharge creatinine > 1.8) require contact within 48 to 72 hours.
+2. Medication Optimization: Guideline-Directed Medical Therapy (GDMT) including Quadruple Therapy:
+   - SGLT2 inhibitor (Dapagliflozin or Empagliflozin)
+   - Beta-blocker (Carvedilol, Metoprolol Succinate, or Bisoprolol)
+   - ARNI (Sacubitril/Valsartan) or ACEi/ARB
+   - Mineralocorticoid Receptor Antagonist (Spironolactone or Eplerenone)
+3. Fluid and Weight Monitoring: Instruct patient to record daily morning weights after voiding. Report weight gain of >3 lbs in 1 day or >5 lbs in 1 week.
+4. Laboratory Surveillance: Re-check renal panel (BUN, Creatinine, Potassium) 7-14 days after discharge or after any titration of diuretics/ARNI.
+5. High-Risk Indicators: 30-day readmission risk spikes with prior emergency visits in 12 months, discharge creatinine > 2.0, or ejection fraction < 30%.

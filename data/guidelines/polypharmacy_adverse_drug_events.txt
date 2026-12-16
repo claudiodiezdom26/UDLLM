@@ -1,0 +1,9 @@
+EVIDENCE-BASED GUIDELINE: POLYPHARMACY AND HIGH-RISK MEDICATION RECONCILIATION
+Topic: Medication Safety and Adverse Event Prevention in Post-Acute Transition
+Target Population: Adult inpatients discharged on 10 or more medications or high-risk classes (anticoagulants, insulin, opioids).
+
+Key Recommendations:
+1. Deprescribing Audit: Review and deprescribe non-essential medications (e.g., long-term PPIs, sedating antihistamines, redundant vitamins).
+2. Anticoagulant Protocol: Discharge on DOACs (Apixaban, Rivaroxaban) requires verification of renal dosing (Creatinine Clearance) and explicit patient counseling on bleeding risks.
+3. Pill Organizer & Home Health: For patients aged >=70 with polypharmacy, order 30 days of home health nurse visits for medication blister pack set up and adherence checks.
+4. Clinician Confirmation: Any initiation or discontinuation of anticoagulant or glycemic therapies requires attending physician explicit sign-off.
