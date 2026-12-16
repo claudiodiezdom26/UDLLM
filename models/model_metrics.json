@@ -1,0 +1,15 @@
+{
+  "model_type": "XGBoost Classifier",
+  "test_sample_size": 40,
+  "baseline_logistic_regression": {
+    "auroc": 0.7108,
+    "accuracy": 0.825,
+    "brier_score": 0.1212
+  },
+  "primary_model": {
+    "auroc": 0.5196,
+    "accuracy": 0.825,
+    "sensitivity_recall": 0.9706,
+    "brier_score": 0.1545
+  }
+}
