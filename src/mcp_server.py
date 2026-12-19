@@ -2,14 +2,16 @@
 Model Context Protocol (MCP) Server
 30-Day Hospital Readmission Predictive & Assistant System
 
-Exposes three core clinical tools adhering to the Model Context Protocol (MCP) specification:
+Defines the three clinical tools and their in-process dispatcher. The same functions are served over the
+real MCP protocol by src/mcp_sdk_server.py (official MCP Python SDK, stdio). Tools:
 1. `get_patient_readmission_risk`: Tabular ML risk probability and top 3 SHAP factor explanations.
 2. `query_clinical_notes`: Metadata-filtered semantic search over patient discharge summaries.
 3. `get_guidelines`: Knowledge base search for evidence-based transition guidelines.
 
-Supports both:
-- In-process native execution (for LangGraph / LangChain agents).
-- Standalone HTTP/JSON-RPC MCP Server (via FastAPI/Uvicorn).
+Access paths:
+- In-process calls (default for the agent and the dashboard).
+- Official MCP server (src/mcp_sdk_server.py) used by the agent when USE_MCP=1.
+- A small optional HTTP wrapper (FastAPI) for manual tests.
 """
 
 import os

@@ -86,7 +86,12 @@ def main():
     # Step 6: Live Agent Multi-Scenario Demonstration
     print_banner("Step 6: Live Agent Multi-Scenario Demonstrations")
     has_local_slm = agent._check_lm_studio_connection()
-    print(f"Local LM Studio Connected: {'YES (localhost:1234)' if has_local_slm else 'NO (Running High-Fidelity Clinical Engine)'}\n")
+    print(f"Local LM Studio Connected: {'YES (localhost:1234)' if has_local_slm else 'NO (Running High-Fidelity Clinical Engine)'}")
+    if has_local_slm:
+        print(f"Language model in use    : {agent.llm_model or 'none loaded'}")
+        if not agent.llm_model:
+            print(f"  -> {agent.last_llm_error}")
+    print()
 
     # Scenario A: Standard Risk & SHAP Explanation
     print(">>> Scenario A: Clinician Inquires About Patient P1001 Readmission Risk")

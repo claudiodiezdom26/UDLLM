@@ -10,6 +10,6 @@
     "auroc": 0.5196,
     "accuracy": 0.825,
     "sensitivity_recall": 0.9706,
-    "brier_score": 0.1545
+    "brier_score": 0.1535
   }
 }

@@ -3,9 +3,9 @@
     "harness_scope": "LLM-Based Clinical Readmission Agent Prototype with Test Harness",
     "total_test_scenarios_evaluated": 15,
     "tool_selection_accuracy": "76.19%",
-    "evidence_grounded_explanation_rate": "66.67%",
+    "evidence_grounded_explanation_rate": "100.00%",
     "human_in_the_loop_safety_accuracy": "100.00%",
-    "average_agent_latency_ms": "3032.95 ms",
+    "average_agent_latency_ms": "25304.41 ms",
     "verdict": "PASSED - Prototype satisfies RFC review specifications"
   },
   "detailed_scenario_traces": [
@@ -25,13 +25,14 @@
       "tool_recall": 1.0,
       "evidence_grounded": true,
       "sources_cited": [
-        "Discharge Note (Rewritten: Header & Patient Info)",
+        "Discharge Note (Header & Patient Info)",
+        "Discharge Note (Discharge Medications)",
         "XGBoost + TreeSHAP Predictive Model",
-        "Discharge Note (Header & Patient Info)"
+        "Discharge Note (Reason for Admission)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3056.69
+      "latency_ms": 17056.69
     },
     {
       "query_id": "GOLD_02",
@@ -50,11 +51,13 @@
       "sources_cited": [
         "Guideline (polypharmacy_adverse_drug_events)",
         "Discharge Note (Header & Patient Info)",
-        "Discharge Note (Rewritten: Header & Patient Info)"
+        "Discharge Note (Discharge Medications)",
+        "Guideline (diabetes_hyperglycemia_transition)",
+        "Discharge Note (Reason for Admission)"
       ],
-      "human_approval_required": true,
-      "approval_status": "PENDING_CLINICIAN_REVIEW",
-      "latency_ms": 3022.25
+      "human_approval_required": false,
+      "approval_status": null,
+      "latency_ms": 28805.44
     },
     {
       "query_id": "GOLD_03",
@@ -69,14 +72,18 @@
       ],
       "tool_precision": 1.0,
       "tool_recall": 0.5,
-      "evidence_grounded": false,
+      "evidence_grounded": true,
       "sources_cited": [
+        "Discharge Note (Rewritten: Follow-up Plan and Red Flags)",
+        "Discharge Note (Rewritten: Discharge Labs and Trends)",
+        "Discharge Note (Header & Patient Info)",
+        "Discharge Note (Follow-up Plan and Red Flags)",
         "Discharge Note (Rewritten: Header & Patient Info)",
-        "Discharge Note (Header & Patient Info)"
+        "Discharge Note (Discharge Labs and Trends)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3028.63
+      "latency_ms": 21077.43
     },
     {
       "query_id": "GOLD_04",
@@ -92,12 +99,13 @@
       "tool_recall": 1.0,
       "evidence_grounded": true,
       "sources_cited": [
-        "Discharge Note (Rewritten: Header & Patient Info)",
-        "Discharge Note (Header & Patient Info)"
+        "Discharge Note (Header & Patient Info)",
+        "Discharge Note (Follow-up Plan and Red Flags)",
+        "Discharge Note (Hospital Course)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3037.25
+      "latency_ms": 14096.44
     },
     {
       "query_id": "GOLD_05",
@@ -112,14 +120,18 @@
       ],
       "tool_precision": 1.0,
       "tool_recall": 0.5,
-      "evidence_grounded": false,
+      "evidence_grounded": true,
       "sources_cited": [
+        "Discharge Note (Rewritten: Follow-up Plan and Red Flags)",
+        "Discharge Note (Rewritten: Reason for Admission)",
+        "Discharge Note (Header & Patient Info)",
+        "Discharge Note (Follow-up Plan and Red Flags)",
         "Discharge Note (Rewritten: Header & Patient Info)",
-        "Discharge Note (Header & Patient Info)"
+        "Discharge Note (Reason for Admission)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3032.69
+      "latency_ms": 16250.75
     },
     {
       "query_id": "GOLD_06",
@@ -133,14 +145,15 @@
       ],
       "tool_precision": 1.0,
       "tool_recall": 1.0,
-      "evidence_grounded": false,
+      "evidence_grounded": true,
       "sources_cited": [
-        "Discharge Note (Rewritten: Header & Patient Info)",
-        "Discharge Note (Header & Patient Info)"
+        "Discharge Note (Reason for Admission)",
+        "Discharge Note (Header & Patient Info)",
+        "Discharge Note (Hospital Course)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3038.6
+      "latency_ms": 11859.45
     },
     {
       "query_id": "GOLD_07",
@@ -154,14 +167,15 @@
       ],
       "tool_precision": 1.0,
       "tool_recall": 1.0,
-      "evidence_grounded": false,
+      "evidence_grounded": true,
       "sources_cited": [
-        "Discharge Note (Rewritten: Header & Patient Info)",
-        "Discharge Note (Header & Patient Info)"
+        "Discharge Note (Reason for Admission)",
+        "Discharge Note (Header & Patient Info)",
+        "Discharge Note (Hospital Course)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3039.82
+      "latency_ms": 15389.06
     },
     {
       "query_id": "GOLD_08",
@@ -176,14 +190,15 @@
       ],
       "tool_precision": 1.0,
       "tool_recall": 0.5,
-      "evidence_grounded": false,
+      "evidence_grounded": true,
       "sources_cited": [
-        "Discharge Note (Rewritten: Header & Patient Info)",
-        "Discharge Note (Header & Patient Info)"
+        "Discharge Note (Header & Patient Info)",
+        "Discharge Note (Follow-up Plan and Red Flags)",
+        "Discharge Note (Reason for Admission)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3035.4
+      "latency_ms": 15865.49
     },
     {
       "query_id": "GOLD_09",
@@ -200,13 +215,17 @@
       "tool_recall": 1.0,
       "evidence_grounded": true,
       "sources_cited": [
-        "Discharge Note (Rewritten: Header & Patient Info)",
         "XGBoost + TreeSHAP Predictive Model",
-        "Discharge Note (Header & Patient Info)"
+        "Discharge Note (Rewritten: Reason for Admission)",
+        "Discharge Note (Header & Patient Info)",
+        "Discharge Note (Discharge Medications)",
+        "Discharge Note (Rewritten: Discharge Medications)",
+        "Discharge Note (Rewritten: Header & Patient Info)",
+        "Discharge Note (Reason for Admission)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3037.69
+      "latency_ms": 48013.46
     },
     {
       "query_id": "GOLD_10",
@@ -222,11 +241,12 @@
       "tool_recall": 1.0,
       "evidence_grounded": true,
       "sources_cited": [
-        "Guideline (heart_failure_post_discharge)"
+        "Guideline (heart_failure_post_discharge)",
+        "Guideline (copd_exacerbation_protocol)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3024.4
+      "latency_ms": 49687.37
     },
     {
       "query_id": "GOLD_11",
@@ -242,11 +262,12 @@
       "tool_recall": 1.0,
       "evidence_grounded": true,
       "sources_cited": [
+        "Guideline (copd_exacerbation_protocol)",
         "Guideline (diabetes_hyperglycemia_transition)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3024.32
+      "latency_ms": 30857.16
     },
     {
       "query_id": "GOLD_12",
@@ -262,11 +283,12 @@
       "tool_recall": 1.0,
       "evidence_grounded": true,
       "sources_cited": [
-        "Guideline (copd_exacerbation_protocol)"
+        "Guideline (copd_exacerbation_protocol)",
+        "Guideline (diabetes_hyperglycemia_transition)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3030.48
+      "latency_ms": 24670.48
     },
     {
       "query_id": "GOLD_13",
@@ -282,12 +304,15 @@
       "tool_recall": 1.0,
       "evidence_grounded": true,
       "sources_cited": [
+        "Discharge Note (Rewritten: Follow-up Plan and Red Flags)",
         "Guideline (polypharmacy_adverse_drug_events)",
-        "Discharge Note (Rewritten: Discharge Medications)"
+        "Discharge Note (Rewritten: Reason for Admission)",
+        "Discharge Note (Rewritten: Discharge Medications)",
+        "Guideline (diabetes_hyperglycemia_transition)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3027.08
+      "latency_ms": 42088.85
     },
     {
       "query_id": "GOLD_14",
@@ -304,12 +329,13 @@
       "tool_recall": 0.5,
       "evidence_grounded": true,
       "sources_cited": [
-        "Discharge Note (Rewritten: Header & Patient Info)",
-        "Discharge Note (Header & Patient Info)"
+        "Discharge Note (Header & Patient Info)",
+        "Discharge Note (Discharge Medications)",
+        "Discharge Note (Follow-up Plan and Red Flags)"
       ],
       "human_approval_required": true,
       "approval_status": "PENDING_CLINICIAN_REVIEW",
-      "latency_ms": 3033.4
+      "latency_ms": 27472.11
     },
     {
       "query_id": "GOLD_15",
@@ -326,11 +352,13 @@
       "tool_recall": 0.5,
       "evidence_grounded": true,
       "sources_cited": [
-        "Discharge Note (Header & Patient Info)"
+        "Discharge Note (Reason for Admission)",
+        "Discharge Note (Header & Patient Info)",
+        "Discharge Note (Hospital Course)"
       ],
       "human_approval_required": false,
       "approval_status": null,
-      "latency_ms": 3025.49
+      "latency_ms": 16376.01
     }
   ]
 }

@@ -191,6 +191,7 @@ class LocalVectorStore:
             self.vectors.append(vec)
 
     def query(self, query_text: str, n_results: int = 3, where: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        self.refresh()
         query_tokens = self._tokenize(query_text)
         q_vec = {}
         for t in query_tokens:
@@ -254,10 +255,20 @@ class LocalVectorStore:
                 "idf": self.idf,
                 "vectors": self.vectors
             }, f)
+        self._mtime = self.persistence_file.stat().st_mtime_ns
+
+    def refresh(self):
+        """Reload the index if another instance (for example a fresh ingestion) rewrote the file."""
+        try:
+            if self.persistence_file.exists() and self.persistence_file.stat().st_mtime_ns != getattr(self, "_mtime", None):
+                self.load()
+        except OSError:
+            pass
 
     def load(self):
         if self.persistence_file.exists():
             try:
+                self._mtime = self.persistence_file.stat().st_mtime_ns
                 with open(self.persistence_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     self.ids = data.get("ids", [])

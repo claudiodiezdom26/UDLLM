@@ -108,7 +108,7 @@ def run_standalone_web_app(port=8501):
     df = predictor.load_data()
     patient_ids = df["patient_id"].tolist()
 
-    HTML_TEMPLATE = """<!DOCTYPE html>
+    HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -273,11 +273,36 @@ def run_standalone_web_app(port=8501):
             document.getElementById(loadingId).remove();
 
             // Render Markdown-ish response
-            let formatted = result.synthesis.replace(/### (.*?)\n/g, '<h4 class="font-bold text-slate-800 text-sm mt-2 mb-1">$1</h4>')
-                                            .replace(/\n- (.*?)/g, '<li class="ml-4 list-disc">$1</li>')
-                                            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                                            .replace(/`([^`]+)`/g, '<code class="bg-slate-100 px-1 py-0.5 rounded text-xs">$1</code>')
-                                            .replace(/> \[!IMPORTANT\]\n> (.*)/g, '<div class="bg-amber-50 border-l-4 border-amber-500 p-2.5 text-xs text-amber-800 my-2 font-semibold">$1</div>');
+            const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const inline = (t) => esc(t)
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/`([^`]+)`/g, '<code class="bg-slate-100 px-1 py-0.5 rounded text-xs">$1</code>');
+            let formatted = '';
+            let inList = false;
+            for (const raw of result.synthesis.split('\n')) {
+                const line = raw.trim();
+                const bullet = line.match(/^[-*\u2022]\s+(.*)$/);
+                if (bullet) {
+                    if (!inList) { formatted += '<ul class="list-disc ml-5 space-y-0.5">'; inList = true; }
+                    formatted += '<li>' + inline(bullet[1]) + '</li>';
+                    continue;
+                }
+                if (inList) { formatted += '</ul>'; inList = false; }
+                if (!line) continue;
+                const head = line.match(/^#{1,4}\s+(.*)$/);
+                if (head) {
+                    formatted += '<h4 class="font-bold text-slate-800 text-sm mt-3 mb-1">' + inline(head[1]) + '</h4>';
+                } else if (/^>\s*\[!IMPORTANT\]\s*$/.test(line)) {
+                    continue;
+                } else if (line.startsWith('>')) {
+                    formatted += '<div class="bg-amber-50 border-l-4 border-amber-500 p-2.5 text-xs text-amber-800 my-2 font-semibold">' + inline(line.replace(/^>\s*(\[!IMPORTANT\])?\s*/, '')) + '</div>';
+                } else if (/^Answer written by:/.test(line)) {
+                    formatted += '<p class="text-xs text-slate-400 mt-2">' + inline(line) + '</p>';
+                } else {
+                    formatted += '<p>' + inline(line) + '</p>';
+                }
+            }
+            if (inList) formatted += '</ul>';
 
             chatHistory.innerHTML += `
                 <div class="bg-white p-3.5 rounded-lg border border-slate-200 shadow-sm text-sm">
@@ -294,7 +319,7 @@ def run_standalone_web_app(port=8501):
 </html>
 """
 
-    options_html = "\n".join([f'<option value="{pid}">{pid}</option>' for pid in patient_ids[:60]])
+    options_html = "\n".join([f'<option value="{pid}">{pid}</option>' for pid in patient_ids])
     rendered_html = HTML_TEMPLATE.replace("PATIENT_OPTIONS", options_html)
 
     class ClinicalDashboardHandler(http.server.SimpleHTTPRequestHandler):
@@ -329,15 +354,18 @@ def run_standalone_web_app(port=8501):
 
                 state = agent.execute_workflow(query, patient_id=pid)
 
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(json.dumps({
-                    "synthesis": state["synthesis"],
-                    "selected_tools": state["selected_tools"],
-                    "requires_approval": state["requires_human_approval"],
-                    "status": state["approval_status"]
-                }).encode("utf-8"))
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    self.wfile.write(json.dumps({
+                        "synthesis": state["synthesis"],
+                        "selected_tools": state["selected_tools"],
+                        "requires_approval": state["requires_human_approval"],
+                        "status": state["approval_status"]
+                    }).encode("utf-8"))
+                except (BrokenPipeError, ConnectionResetError):
+                    pass  # the browser tab was reloaded or closed while the model was still writing
             else:
                 self.send_error(404)
 
@@ -348,7 +376,7 @@ def run_standalone_web_app(port=8501):
     print(f"🏥 Clinical Decision Support Dashboard is Live!")
     print(f"👉 Open in browser: http://localhost:{port}")
     print(f"=======================================================\n")
-    with socketserver.TCPServer(("", port), ClinicalDashboardHandler) as httpd:
+    with socketserver.ThreadingTCPServer(("", port), ClinicalDashboardHandler) as httpd:
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

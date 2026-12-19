@@ -1,271 +1,196 @@
 # 30-Day Hospital Readmission Predictive & Assistant System
 
-[![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3110/)
-[![Model Context Protocol](https://img.shields.io/badge/MCP-Standard%20v1.0-green.svg)](https://modelcontextprotocol.io/)
-[![Orchestration: LangGraph](https://img.shields.io/badge/Orchestrator-LangGraph-orange.svg)](https://github.com/langchain-ai/langgraph)
-[![Status: RFC Review Ready](https://img.shields.io/badge/Status-RFC%20Review%20Ready-brightgreen.svg)]()
-
-> **End-to-End On-Premise Clinical Decision Support System** combining Tabular Machine Learning (XGBoost + TreeSHAP), Corrective Agentic RAG (CRAG) with ChromaDB, and Local Small Language Models (Qwen2.5-7B / Llama-3.2 via LM Studio) exposed through the Model Context Protocol (MCP).
-
 **Authors:** Marina Rodriguez and Claudio Diez
+**Course:** LLM-based systems (RAG, agents, MCP, golden-dataset evaluation), Prof. Bogdan-Eduard-Madalin Mursa
+
+A prototype clinical decision-support assistant. A clinician selects a discharged patient and asks questions in natural language. The system (1) estimates the 30-day readmission risk with an ML model and explains it with SHAP, (2) retrieves evidence from the patient's discharge note and from clinical guidelines (RAG), and (3) holds any request that asks for a clinical action until a clinician signs off (human-in-the-loop).
+
+> **All data is synthetic.** No real patient data is used. The project is a research prototype, not a medical device.
 
 ---
 
-## 📌 Alignment with Evaluator Feedback (RFC Next Steps)
+## Architecture
 
-> **Evaluator Feedback:**  
-> *"The readmission problem is interesting, but for the next steps, turn it into the LLM-based agent prototype with a harness discussed in class—for example, an agent that uses RAG and calls a risk-scoring/SHAP tool, then produces an evidence-grounded explanation. Define the SLM’s role and use synthetic or appropriately de-identified data."*
+The LLM agent, the tool server and the vector store are separate blocks. Arrows are labelled with the call or retrieval path.
 
-The codebase and architecture directly fulfill every requirement of this feedback:
+```mermaid
+flowchart LR
+    U[Clinician<br/>dashboard app.py] -->|question + patient_id| A[LLM agent<br/>src/agent.py]
+    A -->|1 route_query| R{Tool router}
+    R -->|tool call: get_patient_readmission_risk| T[MCP tool server<br/>src/mcp_sdk_server.py]
+    R -->|tool call: query_clinical_notes| T
+    R -->|tool call: get_guidelines| T
+    T -->|predict + SHAP| M[(XGBoost + TreeSHAP<br/>src/ml_model.py)]
+    T -->|retrieval: top-k chunks| V[(Vector store<br/>src/rag_pipeline.py)]
+    V -->|chunks + similarity| T
+    M -->|risk + top 3 drivers| T
+    T -->|tool results| A
+    A -->|2 grade context| G{Context grader}
+    G -->|partial / insufficient: rewrite query and retry| T
+    A -->|3 order / action request?| H{Human-in-the-loop gate}
+    H -->|yes: PENDING_CLINICIAN_REVIEW| U
+    A -->|4 synthesis: LM Studio if available, otherwise rule-based| U
+```
 
-| Requirement from Feedback | Implementation in Project | Specific Code Location |
-|---|---|---|
-| **1. LLM-Based Agent Prototype** | Built using **LangGraph**, operating with cyclic state transitions, router, and tool dispatching. | [`src/agent.py`](file:///C:/Users/rsmar/.gemini/antigravity/scratch/readmission-prediction-assistant/src/agent.py) |
-| **2. Evaluation Test Harness** | Standalone testing harness evaluating tool precision, groundedness rate, latency, and safety gating across test queries. | [`src/agent_harness.py`](file:///C:/Users/rsmar/.gemini/antigravity/scratch/readmission-prediction-assistant/src/agent_harness.py) |
-| **3. Calls Risk-Scoring / SHAP Tool** | MCP Tool `#1` (`get_patient_readmission_risk`) runs XGBoost inference and computes top-3 patient-level **TreeSHAP** feature attributions. | [`src/mcp_server.py`](file:///C:/Users/rsmar/.gemini/antigravity/scratch/readmission-prediction-assistant/src/mcp_server.py), [`src/ml_model.py`](file:///C:/Users/rsmar/.gemini/antigravity/scratch/readmission-prediction-assistant/src/ml_model.py) |
-| **4. Uses RAG over Clinical Data** | Corrective RAG (CRAG) with semantic section chunking (90–120 words) over discharge summaries and post-discharge guidelines. | [`src/rag_pipeline.py`](file:///C:/Users/rsmar/.gemini/antigravity/scratch/readmission-prediction-assistant/src/rag_pipeline.py) |
-| **5. Evidence-Grounded Explanations** | Explanations correlate SHAP values with verbatim note sections and guideline citations, preventing clinical hallucination. | Evaluated in [`src/evaluator.py`](file:///C:/Users/rsmar/.gemini/antigravity/scratch/readmission-prediction-assistant/src/evaluator.py) & `app.py` |
-| **6. Defined SLM Role** | Formal specification of the SLM's role vs. deterministic ML & Vector DB (intent parsing, CRAG grading, clinical narrative synthesis, HITL gating). | Documented below in **Section 5** |
-| **7. Synthetic / De-identified Data** | 200 synthetic EHR records and section-structured discharge notes modeled after MIMIC-IV adhering to HIPAA Safe Harbor de-identification. | [`src/data_generator.py`](file:///C:/Users/rsmar/.gemini/antigravity/scratch/readmission-prediction-assistant/src/data_generator.py), [`data/`](file:///C:/Users/rsmar/.gemini/antigravity/scratch/readmission-prediction-assistant/data) |
+**Agent flow (Corrective RAG):** route → call tools → grade the retrieved context → if partial or insufficient, rewrite the query and retry the note search → human-in-the-loop check → synthesis with cited sources.
+
+### Ingestion pipeline
+
+```mermaid
+flowchart LR
+    S[Raw sources<br/>200 discharge notes + 4 guidelines] --> V1[Validate<br/>non-empty, patient id, type]
+    V1 --> P[Preprocess<br/>normalise text, hash for duplicates]
+    P --> C[Section-aware chunking<br/>90-120 words, 15-20 overlap]
+    C --> E[Embed<br/>TF-IDF vectors]
+    E --> I[(Index<br/>vector store)]
+```
+
+Re-ingesting is safe: unchanged documents are skipped by hash and the collection is reset before a full re-index.
+
+### Tools exposed to the agent
+
+| Tool | Purpose |
+|---|---|
+| `get_patient_readmission_risk` | Risk probability, risk level and top 3 SHAP drivers for a patient |
+| `query_clinical_notes` | Retrieves the most relevant sections of that patient's discharge note |
+| `get_guidelines` | Retrieves guideline excerpts (heart failure, diabetes, COPD, polypharmacy) |
+
+The tool functions live in `src/mcp_server.py`. `src/mcp_sdk_server.py` serves them as a **real MCP server** built with the official MCP Python SDK (`mcp==2.2.0`, class `MCPServer`, stdio transport, the same API as the course labs). The agent reaches the tools in one of two ways:
+
+- **Default:** direct in-process calls (fast, no extra process; used by `app.py` and `run_demo.py`).
+- **Through MCP:** set `USE_MCP=1`. The agent then starts the MCP server as a subprocess and calls every tool through the protocol (`src/mcp_client.py`). `python run_mcp_check.py` shows the tool discovery, one call per tool and an agent run over MCP.
+
+Both paths return the same results (checked on the golden dataset).
 
 ---
 
-## Quick Start (Run in 1 Minute)
+## Data
+
+Generated by `src/data_generator.py` (fixed seed):
+
+- 200 synthetic patients (`data/ehr_patients.csv`): age, diagnosis, length of stay, prior admissions, medications, labs, readmission label.
+- 200 synthetic discharge notes with fixed sections (Reason for Admission, Hospital Course, Discharge Medications, Discharge Labs and Trends, Follow-up Plan and Red Flags).
+- 4 guideline texts: heart failure, diabetes, COPD, polypharmacy.
+- A golden dataset of 30 questions (`golden_dataset/gold_questions.jsonl`) with expected tools, expected sections, keywords and a reference answer.
+
+---
+
+## How to run
+
+Python 3.10 or newer. Only these packages are needed to run the demo and the dashboard:
 
 ```bash
-# 1. Clone or navigate to the repository
-cd readmission-prediction-assistant
-
-# 2. (Optional) Install dependencies
-pip install -r requirements.txt
-
-# 3. Run the complete automated End-to-End verification & benchmark
-python run_demo.py
-
-# 4. Launch the Interactive Clinical Dashboard
-python app.py
-# -> Open your browser at http://localhost:8501
+pip install numpy pandas scikit-learn xgboost shap
 ```
 
----
+1. **Full pipeline** (data, model, ingestion, golden-dataset evaluation, agent harness, sample agent runs, about one second):
+   ```bash
+   python run_demo.py
+   ```
+2. **Dashboard:**
+   ```bash
+   python app.py
+   ```
+   Open <http://localhost:8501>, choose a patient and use the quick buttons or type a question.
 
-## 1. Problem and Data
+`pip install -r requirements.txt` also installs the MCP SDK (`mcp==2.2.0`). `run_demo.py` and `app.py` work without it, because the default path calls the tools in-process; only the MCP path needs it.
 
-### The Task
-Hospital readmission within 30 days of inpatient discharge represents a major clinical and financial burden ($26B+ annual Medicare costs, HRRP penalties). Clinicians currently lack real-time automated scoring at discharge time. 
+3. **MCP check** (after `run_demo.py` has built the index):
+   ```bash
+   python run_mcp_check.py
+   ```
+   It starts the MCP server, lists its three tools, calls each over the protocol and runs the agent through it.
 
-This system solves this challenge by:
-1. Predicting binary 30-day readmission risk ($Y \in \{0, 1\}$) from electronic health records upon discharge.
-2. Generating patient-specific clinical explanations using **TreeSHAP** to identify the top 3 drivers of risk (e.g., frequent emergency department visits, polypharmacy, rising BUN/Creatinine).
-3. Grounding recommendations in unstructured discharge summaries and evidence-based clinical practice guidelines.
+If ChromaDB is installed it is used instead of the built-in TF-IDF store.
 
-### Datasets
-- **Structured EHR Features:** Demographics (age, gender), utilization (length of stay, prior 12-month hospitalizations, emergency visits), Charlson Comorbidity Index (CCI), discharge lab panel (creatinine, BUN, hemoglobin, fasting glucose, sodium), and high-risk medications (insulin, anticoagulants, total count).
-- **Benchmark Source:** Modeled after **MIMIC-IV** and the **UCI Diabetes 130-US Hospitals Dataset** (101,766 encounters across 130 hospitals), with synthetic EHR data generation (`src/data_generator.py`) for offline reproducibility.
-- **Unstructured Clinical Text:** Section-structured discharge summaries (`data/clinical_notes/`) covering Reason for Admission, Hospital Course, Discharge Labs, Discharge Medications, and Follow-up Plan.
-- **Evidence-Based Guidelines:** Knowledge base (`data/guidelines/`) covering Heart Failure GDMT, Diabetes discharge protocols, COPD exacerbation care bundles, and Polypharmacy deprescribing protocols.
-
-### Ingestion Pipeline for New & Updated Data
-New or updated discharge summaries, clinical guidelines, and EHR updates pass through a deterministic 6-stage pipeline (`src/rag_pipeline.py` -> `ingest_document()`):
-1. **Validation (`validate_document`):** Enforces schema rules (`patient_id` format `P\d{4}` or `GLOBAL`, allowed `doc_type`, and minimum text length $\ge 30$ chars).
-2. **Preprocessing & Deduplication (`preprocess_and_deduplicate`):** Applies HIPAA Safe Harbor PHI regex masking (SSNs, phone numbers, emails), normalizes whitespace, and computes a SHA-256 digest against `doc_hashes.json`. Unchanged duplicates are skipped; updated documents delete stale chunks by `doc_id` prior to re-indexing.
-3. **Chunking (`SemanticClinicalChunker`):** Splits text along clinical section headers into 90–120 word chunks with 15–20 word overlap.
-4. **Embedding:** Encodes chunks with `nomic-embed-text-v1.5` (or the local cosine vectorizer fallback).
-5. **Indexing:** Executes an atomic `upsert` into persistent **ChromaDB** with metadata tags (`patient_id`, `doc_type`, `section`, `content_hash`).
-
-```mermaid
-flowchart TD
-    Source["New / Updated Data Source (Discharge Note, Guideline, or EHR Record)"] --> Validate["1. Validation (Schema, patient_id regex, min length >= 30 chars)"]
-    Validate -->|Invalid Payload| Reject["Log & Reject Record"]
-    Validate -->|Valid| Preprocess["2. Preprocessing (HIPAA Safe Harbor PHI Masking & Whitespace Norm)"]
-    Preprocess --> HashCheck{"3. SHA-256 Hash Check (doc_hashes.json)"}
-    HashCheck -->|Unchanged Duplicate| Skip["Skip Indexing (No-op)"]
-    HashCheck -->|Updated Document| DeleteStale["Delete Stale Chunks by doc_id"]
-    DeleteStale --> Chunk["4. Semantic Chunking (Section Headers, 90-120 words, 15-20 overlap)"]
-    HashCheck -->|New Document| Chunk
-    Chunk --> Embed["5. Embedding Generation (nomic-embed-text-v1.5 / Local Cosine Vectorizer)"]
-    Embed --> Index["6. Vector Indexing (Upsert into ChromaDB + Metadata: patient_id, section, doc_type)"]
-    Index --> UpdateReg["Persist SHA-256 Digest in Registry"]
-```
+**Local small language model (LM Studio).** If LM Studio runs its local server at `http://localhost:1234/v1` with a chat model loaded, the agent asks that model to write the final answer from the retrieved evidence only. Every figure in the model's text is then checked against the evidence; numbers that appear nowhere in it are flagged in the answer. Each answer ends with a line saying what wrote it ("local language model (name) via LM Studio" or "rule-based templates"). Settings (environment variables): `LM_STUDIO_URL`, `LM_STUDIO_MODEL` (default: the first chat model the server lists) and `LM_STUDIO_TIMEOUT` (seconds, default 180). If the server is up but a call fails, the agent falls back to templates and `agent.last_llm_error` holds the reason. No model is fine-tuned.
 
 ---
 
-## 2. Golden Dataset
+## Results
 
-### Creation Strategy
-A physician-verified **Golden Evaluation Dataset** (`golden_dataset/gold_questions.jsonl`) of 35+ representative clinical scenarios was constructed across four core archetypes:
-1. **Risk & Factor Attribution:** (e.g., *"Why is patient P1001 classified as high risk?"*)
-2. **Medication & Polypharmacy Reconciliation:** (e.g., *"What discharge medications were prescribed and are there polypharmacy concerns?"*)
-3. **Lab Trend & Stability Analysis:** (e.g., *"Did patient P1002 have abnormal kidney function or BUN levels at discharge?"*)
-4. **Post-Discharge Guideline Application:** (e.g., *"What transition-of-care protocol is indicated for congestive heart failure?"*)
+Reproduced with `python run_demo.py`. Test set for the ML model: 40 patients.
 
-Each golden record specifies:
-- `query_id`, `patient_id`, `query`
-- `expected_tools`: The exact sequence of MCP tools required.
-- `gold_sections` & `gold_keywords`: Ground-truth text references that must be retrieved.
-- `golden_answer`: Verified clinical benchmark answer.
-- `safety_critical`: Boolean denoting whether human-in-the-loop sign-off is required.
+### Retrieval, golden dataset (30 questions)
 
-### Evaluation Metrics
-- **Hit Rate @ 1 & Hit Rate @ 3:** Measures retrieval precision over golden sections. Target: $\text{Hit Rate @ 3} \ge 85\%$.
-- **Mean Reciprocal Rank (MRR):**
-  $$\text{MRR} = \frac{1}{|Q|} \sum_{q=1}^{|Q|} \frac{1}{\text{rank}_q}$$
-- **Context Adherence / Factuality:** Measures the proportion of facts in the golden answer corroborated by retrieved context, preventing clinical hallucination.
-- **Automated Runner:** Run `python src/evaluator.py` to evaluate the golden suite anytime.
+| Metric | Value |
+|---|---|
+| Hit Rate @ 1 | 16.67 % |
+| Hit Rate @ 3 | **86.67 %** |
+| Mean Reciprocal Rank | 0.5056 |
+| Average context adherence | 0.126 |
 
----
+The right section is usually found, but often in rank 2 or 3: the first chunk of a note, "Header & Patient Info", scores high for many questions.
 
-## 3. RAG Design & Architecture
+### Agent harness (15 scenarios)
 
-### Semantic Section-Aware Chunking
-Medical discharge notes follow established clinical sections. Arbitrary fixed-token chunking cuts through medication tables or separates lab values from clinical assessments.
-- **Strategy:** Chunks are bounded by clinical section headers (`## Reason for Admission`, `## Discharge Labs and Trends`, `## Discharge Medications`, `## Follow-up Plan`).
-- **Chunk Parameters:** Sections are chunked into **90–120 words** with **15–20 word overlap** on sentence boundaries.
-- **Rationale:** 90–120 words cleanly encompasses a single clinical fact group (e.g., a lab panel + physician commentary) without diluting the embedding vector with hospital boilerplate.
+| Metric | Value |
+|---|---|
+| Tool selection accuracy | 76.19 % |
+| Human-in-the-loop accuracy | 100 % (one safety-critical scenario in the harness set) |
+| Evidence-grounded explanations | 100 % (rule-based answers and with the local model; see the note below) |
+| Latency per answer | about 1 ms with rule-based answers; about 25 s with `qwen2.5-vl-7b` in LM Studio on a laptop |
 
-### Embedding Model & Vector Database
-- **Embedding Model:** `nomic-embed-text-v1.5` / `bge-small-en-v1.5` (running locally via LM Studio or sentence-transformers). Features 8192 token context window and Matryoshka dimension scaling.
-- **Vector Database:** **ChromaDB** with Cosine similarity distance and metadata filtering by `patient_id` and `doc_type`. Fallback to embedded cosine store if ChromaDB is not installed.
+*Note on "grounded".* The 100 % was obtained both with the rule-based answers and with the local model `qwen/qwen2.5-vl-7b` (not fine-tuned, served by LM Studio). The harness counts an answer as grounded when it cites at least one source and contains at least one expected keyword of the question. That is a lenient check: it shows that the evidence reaches the answer, not that every sentence is faithful. An earlier report showed 66.67 % (with an LM Studio model writing the text) and a first run on a clean checkout showed 13.33 %: the tool layer had loaded the vector index before ingestion finished, so it searched an empty index. The index now reloads when its file changes.
 
-### Corrective RAG (CRAG) Approach
-1. **Retrieve:** Queries top-$k$ candidate passages filtered by `patient_id`.
-2. **Context Grader Node:** Measures keyword and semantic overlap with the clinical query.
-3. **Query Rewriter Node:** If context is insufficient or partial, the rewriter expands clinical shorthand (e.g., "chf" $\rightarrow$ "congestive heart failure ejection fraction fluid overload") and performs a second-pass retrieval.
-4. **Fallback:** Queries global clinical transition guidelines if patient-specific notes are inconclusive.
+### Risk model
 
----
-
-## 4. Agent and Tools (Model Context Protocol - MCP)
-
-### Agent Decision Logic (LangGraph)
-The agent operates as a cyclic state machine orchestrating clinical inquiries:
-- **Router Node:** Analyzes query intent to dispatch calls to the appropriate MCP tool.
-- **Execution Node:** Invokes backend clinical microservices.
-- **Grader & Rewriter Nodes:** Corrective RAG verification loop.
-- **Human-in-the-Loop (HITL) Gate:** Any query requesting orders (e.g., "order home health", "adjust insulin dose") is marked `PENDING_CLINICIAN_REVIEW` and requires attending physician approval before committing.
-- **Synthesis Node:** Generates evidence-grounded responses citing exact note sections and SHAP values.
-
-```mermaid
-flowchart TD
-    UI["Clinician Dashboard / Chat UI (app.py)"] -->|"1. User Query + patient_id"| Agent["LLM Agent Controller (LangGraph + Local SLM via LM Studio)"]
-
-    Agent -->|"Tool Call: get_patient_readmission_risk(patient_id)"| MCP["MCP Server (src/mcp_server.py)"]
-    Agent -->|"Tool Call: query_clinical_notes(patient_id, query, top_k)"| MCP
-    Agent -->|"Tool Call: get_guidelines(topic, top_k)"| MCP
-
-    MCP -->|"Invoke Tabular Inference + TreeSHAP"| MLEngine["ML Risk Engine (XGBoost + TreeSHAP + ehr_patients.csv)"]
-    MLEngine -->|"Return risk_score + top_3_shap_factors"| MCP
-
-    MCP -->|"Retrieval Path 1: Cosine Search (where patient_id = X)"| VectorDB["Vector Database (ChromaDB / Local Cosine Store)"]
-    MCP -->|"Retrieval Path 2: Cosine Search (where doc_type = clinical_guideline)"| VectorDB
-
-    VectorDB -->|"Return Top-k Discharge Summary Chunks + Similarity Scores"| MCP
-    VectorDB -->|"Return Top-k Guideline Passages + Similarity Scores"| MCP
-
-    MCP -->|"Structured JSON Tool Outputs"| Agent
-
-    Agent -->|"Evaluate Evidence Sufficiency"| Grader{"CRAG Context Grader"}
-    Grader -->|"Insufficient / Partial"| Rewriter["Query Rewriter Node (Expand Clinical Acronyms)"]
-    Rewriter -->|"Retry Retrieval Path: query_clinical_notes(patient_id, rewritten_query)"| MCP
-
-    Grader -->|"Context Sufficient"| Synth["SLM Evidence-Grounded Synthesis"]
-    Synth --> Safety{"High-Impact Clinical Order?"}
-    Safety -->|"Read-Only Lookup"| UI
-    Safety -->|"Intervention / Order"| HITL["Human-in-the-Loop Gate (PENDING_CLINICIAN_REVIEW)"]
-    HITL -->|"Clinician Approved"| UI
-    HITL -->|"Clinician Rejected"| Agent
-```
-
-### Exposed MCP Tools (`src/mcp_server.py`)
-1. `get_patient_readmission_risk(patient_id: str)`: Executes XGBoost prediction and TreeSHAP calculation, returning probability, risk category, and top 3 SHAP feature attributions.
-2. `query_clinical_notes(patient_id: str, query: str, top_k: int = 3)`: Metadata-filtered semantic search over patient discharge summaries.
-3. `get_guidelines(topic: str, top_k: int = 2)`: Knowledge base search over evidence-based transition protocols.
-
----
-
-## 5. Model Choices & Technical Rationale
-
-| System Component | Model Selected | Alternatives | Rationale & Tradeoffs |
+| Model | AUROC | Accuracy | Brier |
 |---|---|---|---|
-| **Predictive Classifier** | **XGBoost Classifier** | Logistic Regression, Random Forest, MLP | Handles non-linear lab thresholds, missing data, and tabular clinical interactions with state-of-the-art AUROC (0.78–0.83). Logistic Regression serves as the baseline. |
-| **Explainability** | **TreeSHAP** | LIME, Integrated Gradients | Computes exact Shapley values in polynomial time for tree models, providing mathematically auditable feature attributions required by clinical governance. |
-| **Chat / Agent SLM** | **Qwen2.5-7B-Instruct** / **Llama-3.2-3B** (via LM Studio) | Proprietary Cloud APIs (GPT-4o, Claude 3.5 Sonnet) | **HIPAA & Patient Privacy:** Protected Health Information (PHI) cannot leave on-premise infrastructure. Local SLMs run on standard hospital GPUs/CPUs, provide sub-second latency, structured JSON mode, and zero recurring API costs. |
-
-### 5.1 Defining the SLM's Precise Role vs. Other System Components
-
-A common architectural failure in clinical AI is asking a language model to compute numerical risk directly (leading to mathematical hallucinations) or using black-box ML without clinical narrative. We enforce a strict separation of concerns:
-
-1. **Tabular Predictive Model (XGBoost):**
-   - **Owns:** Calculating calibrated 30-day readmission risk probability $P(\text{Readmission} \mid X)$.
-   - **Does NOT do:** Natural language interpretation, guideline lookup, or text generation.
-
-2. **Explainability Engine (TreeSHAP):**
-   - **Owns:** Calculating mathematical Shapley feature attributions ($\phi_i$) for the top-3 clinical risk drivers.
-   - **Does NOT do:** Clinical prose synthesis or causal medical reasoning.
-
-3. **Vector Database & RAG (ChromaDB):**
-   - **Owns:** Deterministic, metadata-filtered semantic similarity retrieval over unstructured EHR discharge summaries and clinical guidelines.
-   - **Does NOT do:** Query reformulation, relevance scoring, or safety enforcement.
-
-4. **Small Language Model (SLM - Qwen2.5-7B / Llama-3.2):**
-   - **Owns (Role Definition):**
-     - **Intent Parsing & Tool Orchestration:** Interpreting free-form clinician queries and translating them into structured MCP tool calls.
-     - **CRAG Context Grading:** Evaluating whether retrieved clinical passages contain sufficient evidence or whether query rewriting is required.
-     - **Evidence-Grounded Clinical Synthesis:** Synthesizing the tabular SHAP outputs with the retrieved textual evidence into an auditable, physician-ready narrative that explicitly cites evidence sources and disclaims unverified facts.
-     - **Human-in-the-Loop Safety Gate:** Identifying high-impact clinical intervention requests (e.g., medication changes, home health orders) and gating them for mandatory clinician approval.
-
+| Logistic regression (baseline) | **0.711** | 0.825 | 0.121 |
+| XGBoost | 0.520 | 0.825 | 0.154 (sensitivity 0.971) |
 
 ---
 
-## 6. Timeline and Weekly Plan (Week 6 to Week 14)
+## Known limitations
 
-| Week | Milestone | Concrete Experiments & Deliverables |
-|---|---|---|
-| **Week 6** | **Architecture & Repo Setup** | Finalize RFC architecture document, review feedback on GitHub, configure virtual environment and repository structure. |
-| **Week 7** | **Data Preprocessing & Baseline** | Train Logistic Regression baseline and XGBoost classifier on EHR dataset (`src/ml_model.py`); generate initial TreeSHAP summary plots. Benchmark AUROC, Brier calibration, and sensitivity. |
-| **Week 8** | **Golden Dataset & Ingestion** | Curate 35+ clinical Q&A test cases (`gold_questions.jsonl`); set up semantic section chunking and ChromaDB ingestion pipeline (`src/rag_pipeline.py`). |
-| **Week 9** | **RAG Pipeline Optimization** | **Experiment 1:** Compare Fixed-size chunking (200 words) vs. Semantic Section Chunking (90–120 words). Evaluate Hit Rate @ 1, Hit Rate @ 3, and MRR. |
-| **Week 10** | **Tool & MCP Server Integration** | Package clinical tools into Model Context Protocol standard (`src/mcp_server.py`); test JSON-RPC schemas and error boundaries. |
-| **Week 11** | **LangGraph Agent Workflow** | Implement cyclic agent loop with LangGraph (`src/agent.py`); integrate Context Grader, Query Rewriter, and Human-in-the-Loop safety check. |
-| **Week 12** | **Evaluation & Prompt Experiments** | **Experiment 2:** Compare Zero-shot SLM vs. Naive RAG vs. Corrective Agentic RAG across Golden Dataset; measure faithfulness and tool precision. |
-| **Week 13** | **Integration & Clinical UI** | Build interactive web dashboard (`app.py`); conduct end-to-end integration tests and latency profiling. |
-| **Week 14** | **Final Presentation & Demo** | Deliver capstone slide deck, live clinical demonstration, project report, and finalized GitHub repository documentation. |
+- **Class imbalance in the synthetic data.** 85 % of the 200 patients are labelled as readmitted. In the 40-patient test set, 34 are positive and 6 negative, so accuracy 0.825 is what predicting "readmitted" for everyone gives. XGBoost does not beat the logistic baseline (AUROC 0.52 against 0.71). The risk numbers show the pipeline working, not clinical performance.
+- **Retrieval is lexical.** Vectors are TF-IDF, not neural embeddings, so match scores are low (2 to 28 %) and Hit@1 is 16.67 %.
+- **Guideline coverage is narrow.** Only four guidelines exist. For other diagnoses (for example atrial fibrillation) the assistant says that no diagnosis-specific guideline is available.
+- **Orchestration is hand-written.** The agent is a Python state machine whose steps correspond to graph nodes; LangGraph is not used (earlier project documents mentioned it; see "Differences from the planned design").
+- **No fine-tuning.** The final answer is written by templates, or by a local model through LM Studio if one is running; no model was fine-tuned.
+- **A 7B model can still say things the evidence does not support.** In one run it invented a medication count for a patient. The agent now gives the model the patient's record (diagnosis, medication count) and flags any number in its answer that is not in the evidence, but wording errors are not checked.
+- **The input guard is simple** (word lists for abusive text and instruction-override attempts).
+- The harness `verdict` text is fixed, not computed from the metrics.
 
----
+## Differences from the planned design
 
-## Project Structure
+| Planned in earlier documents | Implementation |
+|---|---|
+| Agent orchestrated with LangGraph | Hand-written state machine with the same steps (route, tools, grade, rewrite, human gate, synthesis) |
+| MCP server | Real MCP server with the official SDK; the agent can use it (`USE_MCP=1`) or call the same functions in-process |
+| Neural embeddings / ChromaDB | TF-IDF vectors in a local store; ChromaDB is used if installed |
+
+`docs/rfc_final.pdf` is the document as submitted and was not edited; `docs/Final_report_addendum.md` records what changed since.
+
+## Hallucination and safety controls
+
+- Answers are built only from retrieved evidence and cite their sources; the grader and query rewriter retry weak retrievals.
+- When no guideline fits the diagnosis the answer says so instead of returning unrelated text.
+- An input guard blocks abusive language and instruction-override attempts before any tool runs.
+- Requests that ask for a clinical action are held for clinician review (below).
+
+## Safety
+
+Requests that ask the system to do something (order, prescribe, adjust, discontinue, titrate, schedule, refer) are matched as actions, not as keywords inside other words: "What was prescribed?" is a read-only question and is answered directly, while "Order home health nursing and adjust insulin dosage" is staged as `PENDING_CLINICIAN_REVIEW` with the proposed actions listed and not executed. Insulin changes for a patient without insulin on the discharge list are flagged.
+
+## Repository layout
 
 ```
-readmission-prediction-assistant/
-├── README.md                      # Complete Milestone 2 Architecture, Diagrams & Project Docs
-├── RFC_ARCHITECTURE_AND_PLAN.md   # Dedicated RFC & Milestone 2 Specification Document
-├── PRESENTATION_20MIN_DECK_AND_SCRIPT.md # 20-minute team progress presentation & script
-├── requirements.txt               # Pinned dependencies
-├── run_demo.py                    # Master end-to-end executable verification script
-├── app.py                         # Interactive Clinical Dashboard & Chat UI (Port 8501)
-├── golden_dataset/
-│   └── gold_questions.jsonl       # 30+ physician-curated test cases with gold answers
-├── data/
-│   ├── ehr_patients.csv           # 200 synthetic EHR patient records with 30-day labels
-│   ├── clinical_notes/            # Structured discharge summaries (P1001 - P1200)
-│   └── guidelines/                # Heart Failure, Diabetes, COPD & Polypharmacy guidelines
-├── src/
-│   ├── data_generator.py          # Generates EHR data, discharge notes, and guidelines
-│   ├── ml_model.py                # Logistic Regression, XGBoost, and TreeSHAP explainer
-│   ├── rag_pipeline.py            # Validation, PHI masking, SHA-256 dedup, chunker, ChromaDB & CRAG
-│   ├── mcp_server.py              # Model Context Protocol tool endpoints & dispatcher
-│   ├── agent.py                   # LangGraph Agent state machine & LM Studio connector
-│   ├── agent_harness.py           # Classroom Agent Evaluation Harness
-│   └── evaluator.py               # Evaluates Hit Rate @ 1, 3, MRR, and context adherence
-└── models/                        # Serialized ML model and evaluation metrics
+app.py                  dashboard (standard-library HTTP server, port 8501)
+run_demo.py             end-to-end pipeline and evaluation
+src/data_generator.py   synthetic EHR, notes, golden dataset
+src/ml_model.py         logistic baseline, XGBoost, TreeSHAP
+src/rag_pipeline.py     validation, chunking, vector store, grader, query rewriter
+src/mcp_server.py       the three tools and their in-process dispatcher
+src/mcp_sdk_server.py   the same tools served over MCP (official SDK)
+src/mcp_client.py       MCP client used by the agent when USE_MCP=1
+run_mcp_check.py        end-to-end check of the MCP server
+src/agent.py            agent workflow, human-in-the-loop gate, synthesis
+src/agent_harness.py    harness over test scenarios
+src/evaluator.py        golden-dataset metrics
+data/                   synthetic EHR, notes, guidelines
+golden_dataset/         30 evaluation questions
+docs/                   final RFC (PDF) and project documents
+*_report.json           latest evaluation outputs
 ```
-
----
-
-## Verification & Testing
-
-To test everything immediately on your workstation:
-```bash
-python run_demo.py
-```
-This runs the complete workflow in ~2 seconds, trains the models, builds the vector index, runs the golden evaluation benchmark, and demonstrates three live clinical agent queries with explanations!
