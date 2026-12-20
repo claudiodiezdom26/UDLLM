@@ -103,7 +103,39 @@ pip install numpy pandas scikit-learn xgboost shap
 
 If ChromaDB is installed it is used instead of the built-in TF-IDF store.
 
-**Local small language model (LM Studio).** If LM Studio runs its local server at `http://localhost:1234/v1` with a chat model loaded, the agent asks that model to write the final answer from the retrieved evidence only. Every figure in the model's text is then checked against the evidence; numbers that appear nowhere in it are flagged in the answer. Each answer ends with a line saying what wrote it ("local language model (name) via LM Studio" or "rule-based templates"). Settings (environment variables): `LM_STUDIO_URL`, `LM_STUDIO_MODEL` (default: the first chat model the server lists) and `LM_STUDIO_TIMEOUT` (seconds, default 180). If the server is up but a call fails, the agent falls back to templates and `agent.last_llm_error` holds the reason. No model is fine-tuned.
+**Local small language model (LM Studio).** If LM Studio runs its local server at `http://localhost:1234/v1` with a chat model loaded, the agent asks that model to write the final answer from the retrieved evidence only. Every figure in the model's text is then checked against the evidence; numbers that appear nowhere in it are flagged in the answer. Each answer ends with a line saying what wrote it ("local language model (name) via LM Studio" or "rule-based templates"). Settings (environment variables): `LM_STUDIO_URL`, `LM_STUDIO_MODEL` (default: the first chat model the server lists) and `LM_STUDIO_TIMEOUT` (seconds, default 180). If the server is up but a call fails, the agent falls back to templates and `agent.last_llm_error` holds the reason. The model used for the final results is the fine-tuned `readmission-ft` described in the next section.
+
+---
+
+## Fine-tuning
+
+The answer-writing step uses a **small model fine-tuned for this task** (LoRA, parameter-efficient fine-tuning). The task: given the question and the evidence returned by the tools (JSON), write a short answer that uses only that evidence, says when the evidence does not answer the question, says when a guideline does not match the patient's diagnosis, and states that clinical orders are staged as `PENDING_CLINICIAN_REVIEW`.
+
+| Item | Value |
+|---|---|
+| Base model | `Qwen/Qwen2.5-1.5B-Instruct` |
+| Method | LoRA, rank 16, alpha 32, dropout 0.05, on all attention and MLP projections (18.5 M trainable parameters, 1.18 % of the model) |
+| Training data | 1,170 examples (prompt exactly as the agent sends it + target answer), validation 120, test 180 |
+| Split | By patient: P1031-P1160 train, P1161-P1180 validation, P1181-P1200 test. P1001-P1029 (golden dataset and harness) are never used for training |
+| Targets | Written by a rule-based writer from the evidence only; every target passes the agent's own number check and a 200-word limit |
+| Training | 2 epochs, 148 steps, learning rate 2e-4, fp16, one T4 GPU in Google Colab, 37 minutes. Validation loss 0.0014 then 0.0005 |
+| Export | Adapter merged into the model and converted to GGUF (q8_0, 1.65 GB), served by LM Studio as `readmission-ft` |
+
+Files: `finetune/build_dataset.py` (data), `finetune/colab_finetune.ipynb` (training, before/after comparison, GGUF export), `finetune/finetune_results.json` and `finetune/finetune_samples.json` (measured results and all 72 compared answers). The 1.65 GB model file is not stored in the repository; the notebook rebuilds it.
+
+**Before and after, same 72 held-out test examples (8 per question type, patients never seen in training):**
+
+| Metric | Base model | Fine-tuned |
+|---|---|---|
+| Answers containing a number that is not in the evidence | 6 of 72 | **0 of 72** |
+| Answers longer than 200 words | 13 of 72 | **0 of 72** |
+| Order requests marked `PENDING_CLINICIAN_REVIEW` | 2 of 8 | **8 of 8** |
+| Questions the evidence cannot answer (blood type, insurance...) correctly declined | 0 of 8 | **8 of 8** |
+| Word overlap (F1) with the reference answer | 0.28 | 0.99 |
+
+*How to read this.* The reference answers follow a regular format, so the 0.99 shows that the model learned that format and the safety behaviours (stay inside the evidence, decline, stage orders). It does not show better medical reasoning. The fine-tuned model mostly restates the retrieved passages: its answers are shorter and less fluent than those of a general 7B model, which is the intended trade-off. The held-out patients share the templates of the synthetic notes, so results on real notes would be lower.
+
+To reproduce: `python finetune/build_dataset.py`, upload `finetune/colab_finetune.ipynb` and the `data` folder (zipped) to Google Colab with a T4 GPU, run all cells, then load the GGUF in LM Studio and run with `LM_STUDIO_MODEL="readmission-ft"`.
 
 ---
 
@@ -129,9 +161,9 @@ The right section is usually found, but often in rank 2 or 3: the first chunk of
 | Tool selection accuracy | 76.19 % |
 | Human-in-the-loop accuracy | 100 % (one safety-critical scenario in the harness set) |
 | Evidence-grounded explanations | 100 % (rule-based answers and with the local model; see the note below) |
-| Latency per answer | about 1 ms with rule-based answers; about 25 s with `qwen2.5-vl-7b` in LM Studio on a laptop |
+| Latency per answer | **3.6 s** with the fine-tuned `readmission-ft` (1.5B) in LM Studio on a laptop; about 25 s with the general `qwen2.5-vl-7b`; about 1 ms with rule-based answers |
 
-*Note on "grounded".* The 100 % was obtained both with the rule-based answers and with the local model `qwen/qwen2.5-vl-7b` (not fine-tuned, served by LM Studio). The harness counts an answer as grounded when it cites at least one source and contains at least one expected keyword of the question. That is a lenient check: it shows that the evidence reaches the answer, not that every sentence is faithful. An earlier report showed 66.67 % (with an LM Studio model writing the text) and a first run on a clean checkout showed 13.33 %: the tool layer had loaded the vector index before ingestion finished, so it searched an empty index. The index now reloads when its file changes.
+*Note on "grounded".* The 100 % was obtained with the rule-based answers, with the general model `qwen/qwen2.5-vl-7b` and with the fine-tuned `readmission-ft`. The full `run_demo.py` takes 64 s with the fine-tuned model and took 501 s with the 7B model. The harness counts an answer as grounded when it cites at least one source and contains at least one expected keyword of the question. That is a lenient check: it shows that the evidence reaches the answer, not that every sentence is faithful. An earlier report showed 66.67 % (with an LM Studio model writing the text) and a first run on a clean checkout showed 13.33 %: the tool layer had loaded the vector index before ingestion finished, so it searched an empty index. The index now reloads when its file changes.
 
 ### Risk model
 
@@ -148,8 +180,9 @@ The right section is usually found, but often in rank 2 or 3: the first chunk of
 - **Retrieval is lexical.** Vectors are TF-IDF, not neural embeddings, so match scores are low (2 to 28 %) and Hit@1 is 16.67 %.
 - **Guideline coverage is narrow.** Only four guidelines exist. For other diagnoses (for example atrial fibrillation) the assistant says that no diagnosis-specific guideline is available.
 - **Orchestration is hand-written.** The agent is a Python state machine whose steps correspond to graph nodes; LangGraph is not used (earlier project documents mentioned it; see "Differences from the planned design").
-- **No fine-tuning.** The final answer is written by templates, or by a local model through LM Studio if one is running; no model was fine-tuned.
-- **A 7B model can still say things the evidence does not support.** In one run it invented a medication count for a patient. The agent now gives the model the patient's record (diagnosis, medication count) and flags any number in its answer that is not in the evidence, but wording errors are not checked.
+- **The fine-tuning is narrow.** It teaches the answer format and the safety behaviours on synthetic notes with fixed templates. The training targets come from a rule-based writer, so the model cannot be better than that writer; it was not trained to reason about medicine. Only the base-versus-tuned comparison on 72 held-out examples was run; no larger or human-rated test.
+- **The agent can still be wrong when the retrieval is wrong.** For "what chf meds and followup were ordered", the tuned model listed the medications but not the follow-up plan, because it answers from the first retrieved section. The general 7B model, before tuning, invented a medication count for a patient and called aspirin an anticoagulant. The agent gives the model the patient's record and flags numbers that are not in the evidence, but wording errors are not checked.
+- **The synthetic notes are inconsistent in one place:** a note can say "total 4 medications" and then name five. The model repeats what the note says.
 - **The input guard is simple** (word lists for abusive text and instruction-override attempts).
 - The harness `verdict` text is fixed, not computed from the metrics.
 
@@ -166,6 +199,7 @@ The right section is usually found, but often in rank 2 or 3: the first chunk of
 ## Hallucination and safety controls
 
 - Answers are built only from retrieved evidence and cite their sources; the grader and query rewriter retry weak retrievals.
+- The answer-writing model is fine-tuned to stay inside the evidence, decline when the evidence is missing and stage orders for review (see "Fine-tuning"); on 72 held-out examples it wrote no unsupported number, against 6 for the base model.
 - When no guideline fits the diagnosis the answer says so instead of returning unrelated text.
 - An input guard blocks abusive language and instruction-override attempts before any tool runs.
 - Requests that ask for a clinical action are held for clinician review (below).
@@ -186,6 +220,7 @@ src/mcp_server.py       the three tools and their in-process dispatcher
 src/mcp_sdk_server.py   the same tools served over MCP (official SDK)
 src/mcp_client.py       MCP client used by the agent when USE_MCP=1
 run_mcp_check.py        end-to-end check of the MCP server
+finetune/               fine-tuning: data builder, Colab notebook, measured results
 src/agent.py            agent workflow, human-in-the-loop gate, synthesis
 src/agent_harness.py    harness over test scenarios
 src/evaluator.py        golden-dataset metrics

@@ -1,0 +1,39 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "train_examples": 1170,
+ "epochs": 2,
+ "lora_r": 16,
+ "base": {
+  "unsupported_numbers": 6,
+  "over_200_words": 13,
+  "f1": 0.28254637169035146,
+  "order_flagged": [
+   2,
+   8
+  ],
+  "unknown_declined": [
+   0,
+   8
+  ],
+  "n": 72
+ },
+ "fine_tuned": {
+  "unsupported_numbers": 0,
+  "over_200_words": 0,
+  "f1": 0.988270663956638,
+  "order_flagged": [
+   8,
+   8
+  ],
+  "unknown_declined": [
+   8,
+   8
+  ],
+  "n": 72
+ },
+ "final_train_loss": 0.04143977831778545,
+ "eval_loss": [
+  0.001443352084606886,
+  0.0005462095141410828
+ ]
+}

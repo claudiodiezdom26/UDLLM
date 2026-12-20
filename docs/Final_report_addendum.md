@@ -14,7 +14,8 @@ A clinician selects a discharged patient and asks questions. The system:
 2. retrieves evidence from the patient's discharge note and from four clinical guidelines (section-aware chunks, TF-IDF vector store, Corrective RAG: grade the context, rewrite the query, retry);
 3. exposes its three tools through a **real MCP server** (official MCP Python SDK, `mcp==2.2.0`) that the agent can use (`USE_MCP=1`) or call in-process;
 4. holds any request that asks for a clinical action in `PENDING_CLINICIAN_REVIEW`, listing the proposed actions without executing them;
-5. blocks abusive text and instruction-override attempts before any tool runs.
+5. blocks abusive text and instruction-override attempts before any tool runs;
+6. writes the final answer with a small language model fine-tuned for this task (LoRA), served locally by LM Studio.
 
 All data is synthetic (200 patients, 200 notes, 4 guidelines).
 
@@ -28,8 +29,8 @@ All data is synthetic (200 patients, 200 notes, 4 guidelines).
 | MCP server for the tools | Done: `src/mcp_sdk_server.py`, checked with `run_mcp_check.py` |
 | Evaluation | Done: golden dataset (30 questions) and an agent harness (15 scenarios) |
 | Toxicity and hallucinations | Partly: evidence-only answers with sources, a notice when no guideline fits, a simple input guard. The guard uses word lists, not a classifier |
-| Task-specific fine-tuning | **Not done.** No model was fine-tuned |
-| Model | No commercial model. The final text is written by a local small model, `qwen2.5-vl-7b` through LM Studio (not fine-tuned), or by templates when no model is running |
+| Task-specific fine-tuning | Done: LoRA fine-tuning of `Qwen2.5-1.5B-Instruct` for the answer-writing step (1,170 training examples, one T4 GPU, 37 minutes), measured against the base model on held-out patients (section 3) |
+| Model | No commercial model. The final text is written by the fine-tuned small model `readmission-ft` served by LM Studio, or by templates when no model is running. The general `qwen2.5-vl-7b` was used before the fine-tuning |
 
 ## 3. Evaluation
 
@@ -37,9 +38,21 @@ Reproduce with `python run_demo.py`.
 
 **Retrieval (golden dataset, 30 questions):** Hit@1 16.67 %, Hit@3 86.67 %, MRR 0.5056, average context adherence 0.126.
 
-**Agent harness (15 scenarios):** tool selection 76.19 %; human-in-the-loop 100 % on its one safety-critical scenario; evidence-grounded answers 100 % (with templates and with the local model); average latency about 25 s per answer with the 7B model and about 1 ms with templates. "Grounded" means the answer cites a source and contains an expected keyword, which is a lenient check.
+**Agent harness (15 scenarios):** tool selection 76.19 %; human-in-the-loop 100 % on its one safety-critical scenario; evidence-grounded answers 100 % (with templates, with the general 7B model and with the fine-tuned model); average latency 3.6 s per answer with the fine-tuned 1.5B model, about 25 s with the general 7B model and about 1 ms with templates. "Grounded" means the answer cites a source and contains an expected keyword, which is a lenient check.
 
 **Risk model (40-patient test set):** logistic regression AUROC 0.711; XGBoost AUROC 0.520, accuracy 0.825, sensitivity 0.971. In the synthetic data 85 % of patients are readmitted, so accuracy 0.825 matches predicting "readmitted" for everyone. These numbers show that the pipeline runs, not clinical performance.
+
+**Fine-tuning (72 held-out test examples, patients P1181 to P1200, never used in training):**
+
+| Metric | Base model | Fine-tuned |
+|---|---|---|
+| Answers with a number that is not in the evidence | 6 of 72 | 0 of 72 |
+| Answers longer than 200 words | 13 of 72 | 0 of 72 |
+| Order requests marked `PENDING_CLINICIAN_REVIEW` | 2 of 8 | 8 of 8 |
+| Questions the evidence cannot answer, correctly declined | 0 of 8 | 8 of 8 |
+| Word overlap (F1) with the reference answer | 0.28 | 0.99 |
+
+Setup: LoRA rank 16 on all attention and MLP projections (18.5 M trainable parameters), 2 epochs, learning rate 2e-4, patient-level split (train P1031-P1160, validation P1161-P1180, test P1181-P1200; the 29 patients of the golden dataset are excluded). The training targets are written by a rule-based writer from the evidence and each passes the agent's number check, so the model learns the format and the safety behaviours, not new medical knowledge; the 0.99 overlap reflects that regular format. In the full pipeline, the fine-tuned model answers in 3.6 s on average (the general 7B model took 25 s) and `run_demo.py` takes 64 s instead of 501 s; evidence-grounded answers and the human-in-the-loop gate stay at 100 %. Data builder, notebook and raw results are in `finetune/`.
 
 ## 4. What testing found and what changed
 
@@ -58,11 +71,13 @@ Reproduce with `python run_demo.py`.
 - Embeddings are TF-IDF, not neural; ChromaDB is used only if installed.
 - The MCP server is real, but the dashboard and `run_demo.py` call the same tools in-process by default for speed.
 
-## 6. Limitations and next steps
+## 6. Limitations
 
-- Rebalance the synthetic data to a realistic readmission rate and retrain; the current risk model does not beat the baseline.
-- Replace TF-IDF with neural embeddings and add a re-ranker to raise Hit@1.
-- Add guidelines (for example atrial fibrillation and pneumonia, which have patients but no guideline).
-- Fine-tune a small model for answer writing and measure it with the same golden dataset.
-- Check the wording of the model's answers, not only its numbers: a 7B model once invented a medication count for a patient.
-- Compute the harness verdict from its metrics (it is a fixed text now) and add more safety-critical cases.
+- The synthetic data has 85 % readmitted patients, so the XGBoost risk model does not beat the logistic baseline (AUROC 0.52 against 0.71); the numbers show the pipeline working, not clinical performance.
+- Retrieval uses TF-IDF, not neural embeddings: Hit@3 is 86.67 % but Hit@1 is 16.67 %.
+- Only four guidelines exist; patients with other diagnoses (for example atrial fibrillation, pneumonia) get a notice that no diagnosis-specific guideline is available.
+- The fine-tuning is narrow (format and safety behaviour on synthetic notes) and was tested only on 72 held-out examples. The tuned model answers from the retrieved text and can miss part of a two-part question when the retrieval misses it.
+- The general 7B model invented a medication count and called aspirin an anticoagulant in earlier runs; the number check catches figures, not wording.
+- The input guard uses word lists, not a classifier.
+- The harness has one safety-critical scenario, and its verdict text is fixed rather than computed.
+- The synthetic notes can state "total 4 medications" and name five.
